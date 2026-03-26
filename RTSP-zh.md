@@ -21,6 +21,8 @@ rtsp:
 | `rtp_port_range` | [int, int] | `[10000, 20000]` | UDP 模式下 RTP 端口范围 |
 | `tls` | *bool | nil | TLS 覆盖（参见 [服务器与 TLS 配置](Server-&-TLS-zh)） |
 
+当 TLS 启用时，模块提供 RTSPS 服务。
+
 ## 支持的 RTSP 方法
 
 | 方法 | 说明 |

@@ -1,75 +1,68 @@
 [English](Home) | **中文**
 
-# LiveForge Wiki
+# LiveForge
 
-> LiveForge -- 基于 Go 语言的高性能多协议直播流媒体服务器。
+**基于 Go 语言的高性能多协议直播流媒体服务器。**
 
----
+LiveForge 是一个开源、模块化的流媒体服务器，支持实时采集、转封装和分发音视频。支持 RTMP、RTSP、WebRTC（WHIP/WHEP）、HLS、DASH、HTTP-FLV、HTTP-TS、FMP4 和 WebSocket 流媒体 -- 所有功能集成在一个二进制文件中，零外部依赖。
 
-## 核心特性
+## 支持的协议
 
-- **单一可执行文件** -- 单一二进制文件 + 单一 YAML 配置，零外部依赖
-- **协议桥接** -- 任意输入协议可通过任意输出协议播放（例如 RTMP 推流 -> WebRTC 拉流）
-- **模块化架构** -- 只启用你需要的协议模块，按需组合
-- **环境变量展开** -- 配置文件中使用 `${ENV_VAR}` 引用环境变量，便于部署管理
-- **优雅关闭** -- 支持 drain_timeout 排空超时，确保连接有序断开
+| 方向 | 协议 |
+|------|------|
+| **推流（Publish）** | RTMP, RTSP (TCP + UDP), WebRTC WHIP |
+| **拉流（Subscribe）** | RTMP, RTSP, WebRTC WHEP, HLS, DASH, HTTP-FLV, HTTP-TS, FMP4, WebSocket |
+
+任意推流协议可通过任意拉流协议播放。例如：RTMP 推流 -> WebRTC 拉流，或 WebRTC 推流 -> HLS 拉流。
+
+## 支持的编解码器
+
+- **视频：** H.264, H.265/HEVC, VP8, VP9, AV1
+- **音频：** AAC, Opus, G.711 (PCMU/PCMA), MP3, G.722, G.729, Speex
 
 ## 快速开始
 
-### 编译
+### 编译与运行
 
 ```bash
+git clone https://github.com/im-pingo/liveforge.git
+cd liveforge
 go build -o liveforge ./cmd/liveforge
-```
-
-### 运行
-
-```bash
 ./liveforge -c configs/liveforge.yaml
 ```
 
-### 使用 FFmpeg 推流
+### 推流
+
+**RTMP（OBS / FFmpeg）：**
 
 ```bash
-# RTMP 推流
 ffmpeg -re -i input.mp4 -c copy -f flv rtmp://localhost:1935/live/stream1
+```
 
-# RTSP 推流
+**RTSP：**
+
+```bash
 ffmpeg -re -i input.mp4 -c copy -f rtsp rtsp://localhost:8554/live/stream1
 ```
 
-### 播放各协议 URL
+**WebRTC（浏览器）：**
 
-```bash
-# RTMP
-ffplay rtmp://localhost:1935/live/stream1
+打开 `http://localhost:8090/console`，点击 **"+ WebRTC Publish"**，选择摄像头/麦克风，开始推流。
 
-# HLS
-ffplay http://localhost:8080/live/stream1.m3u8
+### 播放
 
-# DASH
-ffplay http://localhost:8080/live/stream1.mpd
+| 协议 | URL |
+|------|-----|
+| RTMP | `rtmp://localhost:1935/live/stream1` |
+| RTSP | `rtsp://localhost:8554/live/stream1` |
+| HLS | `http://localhost:8080/live/stream1.m3u8` |
+| DASH | `http://localhost:8080/live/stream1.mpd` |
+| HTTP-FLV | `http://localhost:8080/live/stream1.flv` |
+| HTTP-TS | `http://localhost:8080/live/stream1.ts` |
+| FMP4 | `http://localhost:8080/live/stream1.mp4` |
+| WebSocket | `ws://localhost:8080/ws/live/stream1.flv` |
+| WebRTC | 打开控制台，选择流，通过 WebRTC 标签页预览 |
 
-# HTTP-FLV
-ffplay http://localhost:8080/live/stream1.flv
+## 导航
 
-# HTTP-TS
-ffplay http://localhost:8080/live/stream1.ts
-
-# HTTP-FMP4
-ffplay http://localhost:8080/live/stream1.mp4
-
-# RTSP
-ffplay rtsp://localhost:8554/live/stream1
-```
-
-### Web 管理控制台
-
-打开浏览器访问 `http://localhost:8090/console`，默认登录凭据：
-
-- 用户名：`admin`
-- 密码：`admin`
-
----
-
-**请使用侧边栏浏览各功能的详细文档。**
+请使用 **侧边栏** 浏览各功能的详细文档，包括配置、协议、认证、录制、Webhook、REST API、架构、使用场景和故障排查。

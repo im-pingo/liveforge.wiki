@@ -22,6 +22,9 @@ notify:
         retry: 1
         timeout: 10s
   alive_interval: 10s
+  websocket:
+    enabled: false
+    path: "/ws/notify"
 ```
 
 ### Endpoint Fields
@@ -77,6 +80,23 @@ Each webhook sends a JSON POST request:
 | `remote_addr` | string | Client IP and port |
 | `timestamp` | int64 | Unix timestamp when the event occurred |
 | `extra` | object | Additional event-specific data |
+
+### Alive Event Extra Fields
+
+The `on_publish_alive`, `on_subscribe_alive`, and `on_stream_alive` events include additional statistics in the `extra` object:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `bytes_in` | int64 | Total bytes received |
+| `video_frames` | int64 | Total video frames received |
+| `audio_frames` | int64 | Total audio frames received |
+| `bitrate_kbps` | float64 | Current bitrate in kbps |
+| `fps` | float64 | Current video frames per second |
+| `uptime_sec` | float64 | Stream uptime in seconds |
+
+### WebSocket Notifications
+
+When `websocket.enabled` is `true`, clients can connect to the WebSocket endpoint at the configured `path` to receive real-time event notifications. Events are delivered as JSON messages with the same format as HTTP webhook payloads.
 
 ## HMAC-SHA256 Signature Verification
 

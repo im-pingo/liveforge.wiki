@@ -50,6 +50,17 @@ type Module interface {
 | auth | 10 | 同步 | 认证检查，可拒绝推流/拉流 |
 | record | 50 | 异步 | 在推流开始/停止时启动/停止录制 |
 | notify | 90 | 异步 | 向 Webhook 端点发送事件通知 |
+| httpstream | 100 | 异步 | 清理 HLS/DASH 管理器 |
+
+### 事件类型
+
+```
+EventStreamCreate    EventStreamDestroy
+EventPublish         EventPublishStop
+EventSubscribe       EventSubscribeStop
+EventPublishAlive    EventSubscribeAlive    EventStreamAlive
+EventVideoKeyframe   EventAudioHeader
+```
 
 ## 流生命周期
 
@@ -103,3 +114,34 @@ GOP（Group of Pictures）缓存用于实现新订阅者的秒开播放：
 4. 之后从环形缓冲区的当前写入位置开始读取实时帧
 
 此机制保证新观众在几十毫秒内看到画面，无需等待下一个关键帧。同时，序列头（SPS/PPS 和 AudioSpecificConfig）独立缓存，确保解码器参数随时可用。
+
+## 环形缓冲区
+
+环形缓冲区是一个 **无锁的单生产者多消费者（SPMC）** 数据结构：
+
+- 推流者将 AVFrame 写入单一写入位置
+- 每个订阅者维护各自独立的读取位置
+- 无锁、无拷贝 -- 订阅者直接从共享内存读取数据
+- 如果订阅者落后于写入者，会跳到当前位置（触发 `max_skip_count` 计数）
+- 信号机制在新数据到达时唤醒订阅者
+
+此设计随订阅者数量高效扩展，因为增加更多读取者不会增加写入端的开销。
+
+## 数据流
+
+```
+推流者
+    |
+    v
+[Stream] ---> [GOP 缓存] ---> (新订阅者获得即时启动)
+    |
+    v
+[环形缓冲区] ---> 订阅者 1 (RTMP)
+    |           |-> 订阅者 2 (RTSP)
+    |           |-> 订阅者 3 (WebRTC)
+    |
+    v
+[Muxer 管理器] ---> FLV Muxer ---> HTTP-FLV / WS-FLV 订阅者
+                  |-> TS Muxer  ---> HTTP-TS / HLS 分片
+                  |-> FMP4 Muxer --> HTTP-FMP4 / DASH 分片
+```

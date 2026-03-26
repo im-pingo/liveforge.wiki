@@ -30,7 +30,9 @@ type Module interface {
 
 Modules are registered in order during server startup. On shutdown, modules are closed in **LIFO** (Last-In, First-Out) order, ensuring protocol listeners stop before management modules.
 
-Built-in modules: `rtmp`, `rtsp`, `httpstream`, `webrtc`, `api`, `auth`, `record`, `notify`
+Built-in modules (registration order): `auth`, `rtmp`, `rtsp`, `httpstream`, `webrtc`, `api`, `notify`, `record`
+
+> **Note:** `auth` is registered first because sync hooks must be registered before protocol modules start accepting connections.
 
 ## Event Bus
 
@@ -60,8 +62,11 @@ Hooks are sorted by priority (lower number = higher priority, executed first):
 EventStreamCreate    EventStreamDestroy
 EventPublish         EventPublishStop
 EventSubscribe       EventSubscribeStop
+EventRepublish       EventSubscriberSkip
 EventPublishAlive    EventSubscribeAlive    EventStreamAlive
 EventVideoKeyframe   EventAudioHeader
+EventForwardStart    EventForwardStop
+EventOriginPullStart EventOriginPullStop
 ```
 
 ## Stream Lifecycle
@@ -77,6 +82,8 @@ Each stream transitions through a simple state machine:
 | State | Description |
 |-------|-------------|
 | **Idle** | Stream exists but has no publisher. Waiting for `no_publisher_timeout`. |
+| **WaitingPull** | Stream is waiting for an origin pull to complete. |
+| **NoPublisher** | Stream has subscribers but no publisher. Waiting for `no_publisher_timeout`. |
 | **Publishing** | Active publisher writing frames. Subscribers can connect. |
 | **Destroying** | Stream is being torn down. Removed from the hub. |
 

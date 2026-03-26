@@ -27,6 +27,11 @@ tls:
   key_file: "/path/to/key.pem"
 ```
 
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `cert_file` | string | PEM 编码的证书文件路径 |
+| `key_file` | string | PEM 编码的私钥文件路径 |
+
 当 `cert_file` 和 `key_file` 同时配置时，所有模块默认启用 TLS。
 
 ### 模块级 TLS 覆盖
@@ -84,3 +89,5 @@ webrtc:
   listen: ":8443"
   # tls 不设置，跟随全局 -> HTTPS
 ```
+
+在此配置中，RTMP 和 WebRTC 监听器使用 TLS，而 HTTP 流媒体和 API 监听器保持明文 HTTP。

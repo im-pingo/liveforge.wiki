@@ -11,6 +11,7 @@ http_stream:
   enabled: true
   listen: ":8080"
   cors: true
+  # tls: null
   hls:
     segment_duration: 6
     playlist_size: 5
@@ -24,6 +25,7 @@ http_stream:
 | `enabled` | bool | `true` | Enable/disable the HTTP streaming module |
 | `listen` | string | `":8080"` | HTTP listen address |
 | `cors` | bool | `true` | Enable CORS headers (`Access-Control-Allow-Origin: *`) |
+| `tls` | *bool | _(null)_ | Per-module TLS override |
 | `hls.segment_duration` | float | `6` | Target HLS segment duration in seconds |
 | `hls.playlist_size` | int | `5` | Maximum number of segments in the HLS playlist |
 | `dash.segment_duration` | float | `6` | Target DASH segment duration in seconds |

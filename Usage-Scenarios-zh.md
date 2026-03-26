@@ -91,11 +91,11 @@ auth:
   publish:
     mode: "token"
     token:
-      secret: "my-super-secret-key"
+      secret: "${AUTH_JWT_SECRET}"
   subscribe:
     mode: "callback"
     callback:
-      url: "http://billing-service/check-subscription"
+      url: "https://api.example.com/auth/subscribe"
       timeout: 3s
 notify:
   http:
@@ -103,6 +103,8 @@ notify:
     endpoints:
       - url: "http://analytics/events"
         events: ["on_publish", "on_publish_stop", "on_subscribe"]
+        secret: "webhook-secret"
+        retry: 3
 ```
 
 1. 推流者从认证服务获取 JWT

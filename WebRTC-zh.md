@@ -26,6 +26,16 @@ webrtc:
 | `candidates` | []string | `[]` | 外部 IP 候选地址（用于 NAT 环境） |
 | `tls` | *bool | nil | TLS 覆盖（参见 [服务器与 TLS 配置](Server-&-TLS-zh)） |
 
+### ICE 服务器配置
+
+```yaml
+ice_servers:
+  - urls: ["stun:stun.l.google.com:19302"]
+  - urls: ["turn:turn.example.com:3478"]
+    username: "user"
+    credential: "pass"
+```
+
 ## WHIP 推流
 
 ### 端点
@@ -74,9 +84,16 @@ Content-Type: application/sdp
 | `DELETE` | `/webrtc/session/{id}` | 关闭指定会话 |
 | `PATCH` | `/webrtc/session/{id}` | ICE Trickle 候选（Content-Type: `application/trickle-ice-sdpfrag`） |
 
+## 支持的编解码器
+
+| 类型 | 编解码器 |
+|------|----------|
+| 视频 | H.264, H.265, VP8, VP9, AV1 |
+| 音频 | Opus, G.711 (PCMU/PCMA) |
+
 ## 使用场景
 
-- **浏览器推流**：通过 WHIP 协议，用户可直接在浏览器中使用摄像头推流，无需安装任何软件
-- **超低延迟播放**：WebRTC 端到端延迟通常在 200-500ms
-- **实时互动**：适合连麦、视频会议等需要极低延迟的场景
-- **跨协议桥接**：RTMP/RTSP 推流 -> WebRTC WHEP 拉流，或反之
+- **浏览器间流媒体** -- 通过 WHIP 从浏览器摄像头推流，通过 WHEP 在另一浏览器观看
+- **超低延迟监控** -- 亚秒级端到端延迟
+- **实时互动直播** -- 实时双向通信
+- **跨协议桥接** -- 通过 WHIP 推流，通过 HLS/DASH/RTMP 向大量观众分发

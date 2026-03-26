@@ -17,9 +17,11 @@ rtsp:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `enabled` | bool | `true` | Enable/disable the RTSP module |
-| `listen` | string | `":8554"` | TCP listen address |
+| `listen` | string | `":8554"` | TCP listen address (see note below) |
 | `rtp_port_range` | [int, int] | `[10000, 20000]` | UDP port range for RTP media transport |
 | `tls` | *bool | `nil` | Per-module TLS override (see [Server & TLS](Server-&-TLS)) |
+
+**Note:** The code default is `:554`, but the sample config (`configs/liveforge.yaml`) sets `:8554`.
 
 When TLS is enabled, the module serves RTSPS.
 

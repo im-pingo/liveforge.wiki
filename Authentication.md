@@ -21,7 +21,13 @@ auth:
     mode: "none"
     token:
       secret: "${AUTH_JWT_SECRET}"
+      algorithm: HS256
+    callback:
+      url: ""
+      timeout: 3s
 ```
+
+> **Note:** Only `HS256` is currently implemented as a JWT signing algorithm.
 
 ## Auth Modes
 

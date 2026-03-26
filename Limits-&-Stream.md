@@ -35,6 +35,12 @@ stream:
   max_skip_window: 60s
   idle_timeout: 30s
   no_publisher_timeout: 15s
+  simulcast:
+    enabled: false
+  audio_on_demand:
+    enabled: false
+  feedback:
+    enabled: false
 ```
 
 ### Field Reference
@@ -49,6 +55,9 @@ stream:
 | `max_skip_window` | duration | `60s` | Time window for counting subscriber skip events. Resets after the window elapses. |
 | `idle_timeout` | duration | `30s` | Time to wait before destroying an idle stream (no publisher and no subscribers). |
 | `no_publisher_timeout` | duration | `15s` | Time to wait for a publisher before closing a stream that has subscribers but no publisher. |
+| `simulcast.enabled` | bool | `false` | Enable simulcast support for multi-quality streams. |
+| `audio_on_demand.enabled` | bool | `false` | Enable audio-on-demand mode. Audio is only forwarded when a subscriber requests it. |
+| `feedback.enabled` | bool | `false` | Enable subscriber feedback (e.g., NACK, PLI requests from viewers). |
 
 ### GOP Cache
 

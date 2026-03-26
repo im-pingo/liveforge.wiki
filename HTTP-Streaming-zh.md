@@ -2,7 +2,7 @@
 
 # HTTP 流媒体模块
 
-HTTP 流媒体模块提供 HLS、DASH、HTTP-FLV、HTTP-TS 和 HTTP-FMP4 等多种基于 HTTP 的流媒体分发方式。
+HTTP 流媒体模块通过单一 HTTP 监听器提供 HLS、DASH、HTTP-FLV、HTTP-TS 和 HTTP-FMP4 等多种流媒体分发方式。WebSocket 流媒体也共享此监听器。
 
 ## 配置
 
@@ -41,6 +41,16 @@ http_stream:
 | HTTP-TS | `/live/stream1.ts` | `video/mp2t` |
 | HTTP-FMP4 | `/live/stream1.mp4` | `video/mp4` |
 
+### 示例
+
+```
+http://localhost:8080/live/stream1.m3u8
+http://localhost:8080/live/stream1.mpd
+http://localhost:8080/live/stream1.flv
+http://localhost:8080/live/stream1.ts
+http://localhost:8080/live/stream1.mp4
+```
+
 ## HLS
 
 ### 配置
@@ -49,6 +59,12 @@ http_stream:
 |------|------|--------|------|
 | `hls.segment_duration` | float | `6` | 每个 TS 分片的目标时长（秒） |
 | `hls.playlist_size` | int | `5` | m3u8 播放列表中保留的最大分片数 |
+
+**使用 FFplay 播放：**
+
+```bash
+ffplay http://localhost:8080/live/stream1.m3u8
+```
 
 ### 使用场景
 
@@ -60,12 +76,22 @@ http_stream:
 
 DASH 使用 SegmentTimeline 模式，为每个分片提供精确的时间信息。视频和音频分离为独立的 AdaptationSet，各自拥有初始化分片和媒体分片。
 
+- 使用 `SegmentTimeline` 和显式的每段时间信息实现精确播放
+- 服务器等待至少 3 个分片就绪后才返回 MPD，以确保稳定的分片时长计算
+- DASH 分片在 MPD 中使用 1 基序号，映射到内部 0 基序列号
+
 ### 配置
 
 | 字段 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
 | `dash.segment_duration` | float | `6` | 每个 fMP4 分片的目标时长（秒） |
 | `dash.playlist_size` | int | `30` | MPD 清单中保留的最大分片数 |
+
+**使用 FFplay 播放：**
+
+```bash
+ffplay http://localhost:8080/live/stream1.mpd
+```
 
 ### 使用场景
 
@@ -82,6 +108,16 @@ DASH 使用 SegmentTimeline 模式，为每个分片提供精确的时间信息�
 | HTTP-FLV | FLV 容器格式，广泛用于国内直播平台，可配合 flv.js 在浏览器播放 |
 | HTTP-TS | MPEG-TS 容器格式，直接输出 TS 流 |
 | HTTP-FMP4 | 分片 MP4 格式，可配合 MSE 在浏览器播放，兼容性好 |
+
+**使用 FFplay 播放：**
+
+```bash
+ffplay http://localhost:8080/live/stream1.flv
+ffplay http://localhost:8080/live/stream1.ts
+ffplay http://localhost:8080/live/stream1.mp4
+```
+
+所有分块传输格式均受益于 GOP 缓存 -- 新订阅者立即收到最近的关键帧组，实现即时启动播放。
 
 ### 使用场景
 

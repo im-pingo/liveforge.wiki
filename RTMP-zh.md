@@ -21,6 +21,8 @@ rtmp:
 | `chunk_size` | int | `4096` | RTMP 分块大小（字节） |
 | `tls` | *bool | nil | TLS 覆盖（参见 [服务器与 TLS 配置](Server-&-TLS-zh)） |
 
+当 TLS 启用时，模块提供 RTMPS 服务。
+
 ## 支持的 RTMP 命令
 
 | 命令 | 说明 |

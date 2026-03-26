@@ -10,6 +10,7 @@ LiveForge provides a management REST API for stream control, server monitoring, 
 api:
   enabled: true
   listen: ":8090"
+  # tls: null
   auth:
     bearer_token: "${API_TOKEN}"
   console:
@@ -21,6 +22,7 @@ api:
 |-------|------|---------|-------------|
 | `enabled` | bool | `true` | Enable/disable the API module |
 | `listen` | string | `":8090"` | HTTP listen address |
+| `tls` | *bool | _(null)_ | Per-module TLS override |
 | `auth.bearer_token` | string | `""` | Bearer token for API authentication. Supports `${ENV_VAR}` expansion. |
 | `console.username` | string | `"admin"` | Web console login username |
 | `console.password` | string | `"admin"` | Web console login password |

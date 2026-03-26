@@ -49,12 +49,36 @@ api:
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | `GET` | `/api/v1/streams` | 获取所有流列表（含统计数据） |
-| `GET` | `/api/v1/streams/{key}` | 获取指定流的详细信息 |
-| `DELETE` | `/api/v1/streams/{key}` | 删除指定流（关闭流及所有连接） |
-| `POST` | `/api/v1/streams/{key}/kick` | 踢掉推流者（保留流等待重新推流） |
+| `GET` | `/api/v1/streams/{app}/{key}` | 获取指定流的详细信息 |
+| `DELETE` | `/api/v1/streams/{app}/{key}` | 删除指定流（关闭流及所有连接） |
+| `POST` | `/api/v1/streams/{app}/{key}/kick` | 踢掉推流者（保留流等待重新推流） |
 | `GET` | `/api/v1/server/info` | 获取服务器信息（版本、运行时间、模块列表） |
 | `GET` | `/api/v1/server/stats` | 获取服务器统计（流数量、连接数） |
 | `GET` | `/api/v1/server/health` | 健康检查端点 |
+| `GET` | `/console` | Web 管理控制台（HTML） |
+| `GET` | `/console/login` | 控制台登录页面 |
+| `POST` | `/console/login` | 提交控制台登录凭据 |
+
+## 响应格式
+
+所有 API 响应使用标准 JSON 封装格式：
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": { ... }
+}
+```
+
+错误响应：
+
+```json
+{
+  "code": 404,
+  "message": "stream not found"
+}
+```
 
 ## 请求与响应示例
 
