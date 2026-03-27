@@ -4,14 +4,14 @@
 
 **High-performance multi-protocol live streaming server written in Go.**
 
-LiveForge is an open-source, modular media streaming server that ingests, transmuxes, and delivers audio/video in real time. It supports RTMP, RTSP, WebRTC (WHIP/WHEP), HLS, DASH, HTTP-FLV, HTTP-TS, FMP4, and WebSocket streaming -- all from a single binary with zero external dependencies.
+LiveForge is an open-source, modular media streaming server that ingests, transmuxes, and delivers audio/video in real time. It supports RTMP, RTSP, SRT, WebRTC (WHIP/WHEP), HLS, DASH, HTTP-FLV, HTTP-TS, FMP4, and WebSocket streaming -- all from a single binary with zero external dependencies.
 
 ## Supported Protocols
 
 | Direction | Protocols |
 |-----------|-----------|
-| **Ingest (Publish)** | RTMP, RTSP (TCP + UDP), WebRTC WHIP |
-| **Playback (Subscribe)** | RTMP, RTSP, WebRTC WHEP, HLS, DASH, HTTP-FLV, HTTP-TS, FMP4, WebSocket |
+| **Ingest (Publish)** | RTMP, RTSP (TCP + UDP), SRT, WebRTC WHIP |
+| **Playback (Subscribe)** | RTMP, RTSP, SRT, WebRTC WHEP, HLS, DASH, HTTP-FLV, HTTP-TS, FMP4, WebSocket |
 
 Any ingest protocol can be played back via any delivery protocol. For example: RTMP push to WebRTC pull, or WebRTC push to HLS pull.
 
@@ -45,6 +45,12 @@ ffmpeg -re -i input.mp4 -c copy -f flv rtmp://localhost:1935/live/stream1
 ffmpeg -re -i input.mp4 -c copy -f rtsp rtsp://localhost:8554/live/stream1
 ```
 
+**SRT:**
+
+```bash
+ffmpeg -re -i input.mp4 -c copy -f mpegts "srt://localhost:6000?streamid=publish:/live/stream1"
+```
+
 **WebRTC (Browser):**
 
 Open `http://localhost:8090/console`, click **"+ WebRTC Publish"**, select camera/mic, and start streaming.
@@ -55,6 +61,7 @@ Open `http://localhost:8090/console`, click **"+ WebRTC Publish"**, select camer
 |----------|-----|
 | RTMP | `rtmp://localhost:1935/live/stream1` |
 | RTSP | `rtsp://localhost:8554/live/stream1` |
+| SRT | `srt://localhost:6000?streamid=subscribe:/live/stream1` |
 | HLS | `http://localhost:8080/live/stream1.m3u8` |
 | DASH | `http://localhost:8080/live/stream1.mpd` |
 | HTTP-FLV | `http://localhost:8080/live/stream1.flv` |

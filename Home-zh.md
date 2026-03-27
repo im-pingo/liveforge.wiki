@@ -4,14 +4,14 @@
 
 **基于 Go 语言的高性能多协议直播流媒体服务器。**
 
-LiveForge 是一个开源、模块化的流媒体服务器，支持实时采集、转封装和分发音视频。支持 RTMP、RTSP、WebRTC（WHIP/WHEP）、HLS、DASH、HTTP-FLV、HTTP-TS、FMP4 和 WebSocket 流媒体 -- 所有功能集成在一个二进制文件中，零外部依赖。
+LiveForge 是一个开源、模块化的流媒体服务器，支持实时采集、转封装和分发音视频。支持 RTMP、RTSP、SRT、WebRTC（WHIP/WHEP）、HLS、DASH、HTTP-FLV、HTTP-TS、FMP4 和 WebSocket 流媒体 -- 所有功能集成在一个二进制文件中，零外部依赖。
 
 ## 支持的协议
 
 | 方向 | 协议 |
 |------|------|
-| **推流（Publish）** | RTMP, RTSP (TCP + UDP), WebRTC WHIP |
-| **拉流（Subscribe）** | RTMP, RTSP, WebRTC WHEP, HLS, DASH, HTTP-FLV, HTTP-TS, FMP4, WebSocket |
+| **推流（Publish）** | RTMP, RTSP (TCP + UDP), SRT, WebRTC WHIP |
+| **拉流（Subscribe）** | RTMP, RTSP, SRT, WebRTC WHEP, HLS, DASH, HTTP-FLV, HTTP-TS, FMP4, WebSocket |
 
 任意推流协议可通过任意拉流协议播放。例如：RTMP 推流 -> WebRTC 拉流，或 WebRTC 推流 -> HLS 拉流。
 
@@ -45,6 +45,12 @@ ffmpeg -re -i input.mp4 -c copy -f flv rtmp://localhost:1935/live/stream1
 ffmpeg -re -i input.mp4 -c copy -f rtsp rtsp://localhost:8554/live/stream1
 ```
 
+**SRT：**
+
+```bash
+ffmpeg -re -i input.mp4 -c copy -f mpegts "srt://localhost:6000?streamid=publish:/live/stream1"
+```
+
 **WebRTC（浏览器）：**
 
 打开 `http://localhost:8090/console`，点击 **"+ WebRTC Publish"**，选择摄像头/麦克风，开始推流。
@@ -55,6 +61,7 @@ ffmpeg -re -i input.mp4 -c copy -f rtsp rtsp://localhost:8554/live/stream1
 |------|-----|
 | RTMP | `rtmp://localhost:1935/live/stream1` |
 | RTSP | `rtsp://localhost:8554/live/stream1` |
+| SRT | `srt://localhost:6000?streamid=subscribe:/live/stream1` |
 | HLS | `http://localhost:8080/live/stream1.m3u8` |
 | DASH | `http://localhost:8080/live/stream1.mpd` |
 | HTTP-FLV | `http://localhost:8080/live/stream1.flv` |

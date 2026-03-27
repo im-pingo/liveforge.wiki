@@ -11,6 +11,7 @@
 - **Protocols**
   - [[RTMP]]
   - [[RTSP]]
+  - [[SRT]]
   - [[HTTP Streaming]]
   - [[WebSocket]]
   - [[WebRTC]]
@@ -37,6 +38,7 @@
 - **协议模块**
   - [[RTMP-zh|RTMP]]
   - [[RTSP-zh|RTSP]]
+  - [[SRT-zh|SRT]]
   - [[HTTP-Streaming-zh|HTTP 流媒体]]
   - [[WebSocket-zh|WebSocket]]
   - [[WebRTC-zh|WebRTC]]
