@@ -24,6 +24,7 @@
   - [[Web Console]]
 - **Reference**
   - [[Architecture]]
+  - [[Slow Consumer Protection|Architecture#slow-consumer-protection]]
   - [[Usage Scenarios]]
   - [[Troubleshooting]]
 
@@ -51,5 +52,6 @@
   - [[Web-Console-zh|管理控制台]]
 - **参考**
   - [[Architecture-zh|架构]]
+  - [[Architecture-zh#慢消费者保护|慢消费者保护]]
   - [[Usage-Scenarios-zh|使用场景]]
   - [[Troubleshooting-zh|故障排查]]

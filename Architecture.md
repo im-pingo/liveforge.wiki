@@ -69,6 +69,18 @@ EventForwardStart    EventForwardStop
 EventOriginPullStart EventOriginPullStop
 ```
 
+### Event Lifecycle
+
+```
+Publisher connects
+  -> EventStreamCreate (if new stream)
+  -> EventPublish (auth hooks can reject here)
+  -> [streaming...]
+  -> EventPublishAlive (periodic)
+  -> EventPublishStop
+  -> EventStreamDestroy (after idle timeout)
+```
+
 ## Stream Lifecycle
 
 Each stream transitions through a simple state machine:
@@ -114,6 +126,125 @@ The ring buffer is a **lock-free Single-Producer Multi-Consumer (SPMC)** data st
 - A signal mechanism wakes subscribers when new data is available
 
 This design scales efficiently with subscriber count since adding more readers does not increase write-side overhead.
+
+## Slow Consumer Protection
+
+LiveForge uses a two-layer defense system to handle subscribers whose consumption speed cannot keep up with the publisher's write speed.
+
+### The Problem
+
+All subscribers read frames from a shared **ring buffer**. The publisher writes to the head; each subscriber reads from its own cursor. When a subscriber is too slow (poor network, overloaded client), the publisher's writes wrap around and overwrite frames the subscriber has not yet read. This causes a **frame skip** — the subscriber jumps forward, losing frames and causing visible playback glitches.
+
+```
+Ring Buffer (size=1024):
+
+Writer ──▶ [F1020][F1021][F1022][F1023][F1024][F1025][F1026]...
+                                                ▲
+                              Fast subscriber reads here (lag ~2%)
+                    ▲
+     Slow subscriber reads here (lag ~75%) ← danger zone!
+```
+
+Without protection, the slow subscriber experiences repeated frame loss and wastes server resources (connection, goroutine, bandwidth) while delivering an unusable viewing experience.
+
+### Layer 1: Proactive Frame Dropping (SlowConsumerFilter)
+
+The `SlowConsumerFilter` wraps each subscriber's ring buffer reader and **proactively drops non-essential frames** before the ring buffer overwrites them. It combines two signals to avoid false positives from transient network jitter:
+
+**Signal 1 — Lag Ratio:** How far the subscriber's read cursor trails behind the writer, as a fraction of the ring buffer capacity. A lag of 0.75 means the subscriber has only 25% of the buffer remaining before data loss.
+
+**Signal 2 — EWMA Send Time:** The exponentially weighted moving average of per-frame send duration. A single network spike does not trigger dropping — sustained slowness is required.
+
+The filter operates as a **3-state state machine**:
+
+```
+                     lag < recover (0.5)
+     ┌──────────────────────────────────────┐
+     │                                      ▼
+  ┌──────┐   lag > drop (0.75)    ┌───────────────┐   lag > critical (0.9)   ┌───────────┐
+  │Normal│──AND EWMA confirms───▶ │DropNonKeyframe│ ──────────────────────▶  │SkipToKey  │
+  └──────┘                        └───────────────┘                          └───────────┘
+     ▲                                                                            │
+     └────────────────────────────────────────────────────────────────────────────┘
+                            lag < recover (0.5)
+```
+
+| State | Behavior | Viewer Experience |
+|-------|----------|-------------------|
+| **Normal** | All frames delivered | Full quality playback |
+| **DropNonKeyframe** | Only keyframes, audio, and sequence headers are delivered. Interframes (B/P frames) are dropped | Reduced framerate (keyframe-only video), audio uninterrupted |
+| **SkipToKey** | All video frames dropped until the next keyframe arrives. Audio and sequence headers still delivered | Brief video freeze, audio continues, then resumes at reduced framerate |
+
+**Anti-Jitter: EWMA Smoothing**
+
+The EWMA prevents a single slow send from triggering frame dropping:
+
+```
+ewma = alpha × current_send_time + (1 - alpha) × previous_ewma
+```
+
+With `alpha=0.3` and a normal frame send time of 33ms (30fps):
+- Single spike to 200ms: `0.3 × 200 + 0.7 × 33 = 83.1ms` — below the 2× threshold (66ms). No drop triggered.
+- Three consecutive spikes: EWMA climbs past 66ms — dropping begins.
+- After spikes end: EWMA decays back to ~33ms within 4-5 frames.
+
+**Anti-Oscillation: Hysteresis**
+
+The entry threshold (75%) and recovery threshold (50%) differ by 25 percentage points. This **dead zone** prevents the filter from rapidly toggling between Normal and DropNonKeyframe when lag hovers near the boundary:
+
+```
+         50%         75%         90%
+──────────┤───────────┤───────────┤──────────▶ lag
+          │  dead zone │
+          │ (no state  │
+   Normal │  change)   │ DropNonKey│  SkipToKey
+◀─recover─┤           ├──entry───▶├──entry───▶
+```
+
+A subscriber at 60% lag stays in whatever state it was already in — no oscillation.
+
+**Configuration Tuning Guide**
+
+| Scenario | Recommended Adjustment |
+|----------|----------------------|
+| High-bitrate streams (4K, 10+ Mbps) | Increase `ring_buffer_size` to 4096+, lower `lag_drop_ratio` to 0.6 |
+| Low-latency requirements | Lower `lag_drop_ratio` to 0.5, lower `lag_critical_ratio` to 0.75 |
+| Tolerant of degradation | Raise `lag_drop_ratio` to 0.85 to delay dropping |
+| Frequent false positives | Lower `ewma_alpha` to 0.1 for heavier smoothing |
+| Disable frame dropping | Set `slow_consumer.enabled: false` |
+
+See [Limits & Stream](Limits-&-Stream#slow-consumer-configuration) for the full configuration reference.
+
+### Layer 2: Reactive Disconnect (SkipTracker)
+
+If frame dropping is insufficient and the ring buffer still overwrites the subscriber's unread data, the **SkipTracker** counts these overwrite events. If `max_skip_count` overwrites occur within `max_skip_window`, the subscriber is forcibly disconnected.
+
+This is the last-resort protection for the server — a subscriber that cannot keep up even with frame dropping is consuming resources for zero benefit.
+
+### How the Two Layers Work Together
+
+```
+Publisher writes frames
+        │
+        ▼
+   Ring Buffer
+        │
+        ├──▶ Fast Subscriber: reads all frames, Normal state ✓
+        │
+        └──▶ Slow Subscriber:
+              │
+              ├─ Lag 20%  → SlowConsumerFilter: Normal (all frames)
+              ├─ Lag 60%  → SlowConsumerFilter: Normal (within dead zone)
+              ├─ Lag 78%  → SlowConsumerFilter: DropNonKey (drop interframes)
+              │              Subscriber catches up...
+              ├─ Lag 45%  → SlowConsumerFilter: Normal (recovered)
+              │              Subscriber falls behind again...
+              ├─ Lag 92%  → SlowConsumerFilter: SkipToKey (emergency)
+              ├─ Still behind → Ring buffer overwrites! SkipTracker: skip #1
+              ├─ Overwrites again → SkipTracker: skip #2
+              ├─ Overwrites again → SkipTracker: skip #3
+              └─ Overwrites again → SkipTracker: skip #4 > max_skip_count(3) → DISCONNECT
+```
 
 ## Data Flow
 

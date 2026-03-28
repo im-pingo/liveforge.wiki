@@ -18,6 +18,11 @@ http_stream:
   dash:
     segment_duration: 6
     playlist_size: 30
+  llhls:
+    enabled: false
+    part_duration: 0.2
+    segment_count: 4
+    container: fmp4
 ```
 
 | Field | Type | Default | Description |
@@ -39,6 +44,9 @@ All HTTP streaming URLs follow the pattern `http://host:port/{app}/{key}.{format
 |--------|-------------|--------------|
 | HLS playlist | `/{app}/{key}.m3u8` | `application/vnd.apple.mpegurl` |
 | HLS segment | `/{app}/{key}/{N}.ts` | `video/mp2t` |
+| LL-HLS playlist | `/{app}/{key}.m3u8` | `application/vnd.apple.mpegurl` |
+| LL-HLS partial segment | `/{app}/{key}/{MSN}.{part}.m4s` | `video/mp4` |
+| LL-HLS init segment | `/{app}/{key}/init.mp4` | `video/mp4` |
 | DASH manifest | `/{app}/{key}.mpd` | `application/dash+xml` |
 | DASH video init | `/{app}/{key}/init.mp4` | `video/mp4` |
 | DASH audio init | `/{app}/{key}/audio_init.mp4` | `video/mp4` |
@@ -69,6 +77,33 @@ HLS (HTTP Live Streaming) segments the live stream into `.ts` (MPEG-TS) files an
 **Play with FFplay:**
 
 ```bash
+ffplay http://localhost:8080/live/stream1.m3u8
+```
+
+## LL-HLS (Low-Latency HLS)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `llhls.enabled` | bool | `false` | Enable LL-HLS mode (replaces regular HLS for `.m3u8` requests) |
+| `llhls.part_duration` | float | `0.2` | Target partial segment duration in seconds (PART-TARGET) |
+| `llhls.segment_count` | int | `4` | Number of completed segments in the sliding window |
+| `llhls.container` | string | `fmp4` | Container format: `fmp4` (recommended) or `ts`/`mpegts` |
+
+When enabled, `.m3u8` requests serve an LL-HLS playlist (HLS version 9) with partial segments, blocking playlist reload, delta updates, and preload hints. Regular HLS and LL-HLS are mutually exclusive per server instance — set `llhls.enabled: true` to use LL-HLS, or `false` to use regular HLS.
+
+> **Container aliases:** `mpegts` and `mpeg-ts` are automatically normalized to `ts`.
+
+**LL-HLS features:**
+- `EXT-X-PART` — partial segments (~200ms) for sub-second latency
+- `CAN-BLOCK-RELOAD` — server holds response until new content is available
+- `EXT-X-PRELOAD-HINT` — client preloads next partial before it exists
+- `EXT-X-SKIP` — delta playlist updates reduce bandwidth
+- Target latency: ~2 seconds with default settings
+
+**Supported players:** Safari (native), hls.js 1.0+ (with `lowLatencyMode: true`)
+
+```bash
+# Enable LL-HLS in config, then:
 ffplay http://localhost:8080/live/stream1.m3u8
 ```
 

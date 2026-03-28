@@ -35,6 +35,14 @@ stream:
   max_skip_window: 60s
   idle_timeout: 30s
   no_publisher_timeout: 15s
+  slow_consumer:
+    enabled: true
+    lag_warn_ratio: 0.5
+    lag_drop_ratio: 0.75
+    lag_critical_ratio: 0.9
+    lag_recover_ratio: 0.5
+    ewma_alpha: 0.3
+    send_time_ratio: 2.0
   simulcast:
     enabled: false
   audio_on_demand:
@@ -55,9 +63,24 @@ stream:
 | `max_skip_window` | duration | `60s` | Time window for counting subscriber skip events. Resets after the window elapses. |
 | `idle_timeout` | duration | `30s` | Time to wait before destroying an idle stream (no publisher and no subscribers). |
 | `no_publisher_timeout` | duration | `15s` | Time to wait for a publisher before closing a stream that has subscribers but no publisher. |
+| `slow_consumer.*` | | _(see below)_ | Slow consumer frame dropping — proactive protection against slow subscribers. See [Architecture: Slow Consumer Protection](Architecture#slow-consumer-protection). |
 | `simulcast.enabled` | bool | `false` | Enable simulcast support for multi-quality streams. |
 | `audio_on_demand.enabled` | bool | `false` | Enable audio-on-demand mode. Audio is only forwarded when a subscriber requests it. |
 | `feedback.enabled` | bool | `false` | Enable subscriber feedback (e.g., NACK, PLI requests from viewers). |
+
+### Slow Consumer Configuration
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `slow_consumer.enabled` | bool | `true` | Enable/disable the slow consumer frame dropping filter |
+| `slow_consumer.lag_warn_ratio` | float | `0.5` | Lag ratio threshold for monitoring (logs only, no action) |
+| `slow_consumer.lag_drop_ratio` | float | `0.75` | Lag ratio threshold to begin dropping non-keyframes |
+| `slow_consumer.lag_critical_ratio` | float | `0.9` | Lag ratio threshold for emergency mode — skip all frames until next keyframe |
+| `slow_consumer.lag_recover_ratio` | float | `0.5` | Lag ratio below which the filter returns to normal (hysteresis) |
+| `slow_consumer.ewma_alpha` | float | `0.3` | EWMA smoothing factor for send time (0-1). Higher = more responsive to spikes, lower = more smoothing |
+| `slow_consumer.send_time_ratio` | float | `2.0` | Multiplier for frame interval. If EWMA send time exceeds `send_time_ratio * frame_interval`, the subscriber is considered slow |
+
+For a detailed explanation of how slow consumer protection works, see [Architecture: Slow Consumer Protection](Architecture#slow-consumer-protection).
 
 ### GOP Cache
 

@@ -33,6 +33,20 @@ stream:
   max_skip_window: 60s
   idle_timeout: 30s
   no_publisher_timeout: 15s
+  slow_consumer:
+    enabled: true
+    lag_warn_ratio: 0.5
+    lag_drop_ratio: 0.75
+    lag_critical_ratio: 0.9
+    lag_recover_ratio: 0.5
+    ewma_alpha: 0.3
+    send_time_ratio: 2.0
+  simulcast:
+    enabled: false
+  audio_on_demand:
+    enabled: false
+  feedback:
+    enabled: false
 ```
 
 | 字段 | 类型 | 默认值 | 说明 |
@@ -45,6 +59,24 @@ stream:
 | `max_skip_window` | duration | `60s` | 跳帧统计的滑动窗口时长 |
 | `idle_timeout` | duration | `30s` | 流空闲超时。流创建后若无推流者连接，超时后自动销毁 |
 | `no_publisher_timeout` | duration | `15s` | 推流者断开后，等待重新推流的超时时间。超时后流进入销毁状态 |
+| `slow_consumer.*` | | _(见下文)_ | 慢消费者丢帧保护，详见[架构：慢消费者保护](Architecture-zh#慢消费者保护) |
+| `simulcast.enabled` | bool | `false` | 启用 simulcast 多质量流支持 |
+| `audio_on_demand.enabled` | bool | `false` | 启用音频按需模式。仅在订阅者请求时转发音频。 |
+| `feedback.enabled` | bool | `false` | 启用订阅者反馈（如 NACK、PLI 请求） |
+
+### 慢消费者配置
+
+| 字段 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `slow_consumer.enabled` | bool | `true` | 启用/禁用慢消费者丢帧过滤器 |
+| `slow_consumer.lag_warn_ratio` | float | `0.5` | 预警阈值（仅日志，不采取动作） |
+| `slow_consumer.lag_drop_ratio` | float | `0.75` | 开始丢弃非关键帧的滞后比率阈值 |
+| `slow_consumer.lag_critical_ratio` | float | `0.9` | 紧急模式阈值——跳过所有帧直到下一个关键帧 |
+| `slow_consumer.lag_recover_ratio` | float | `0.5` | 滞后比率低于此值时恢复正常（滞后回差） |
+| `slow_consumer.ewma_alpha` | float | `0.3` | 发送耗时的 EWMA 平滑系数（0-1）。越大对抖动越敏感，越小越平滑 |
+| `slow_consumer.send_time_ratio` | float | `2.0` | 帧间隔倍数。EWMA 发送耗时超过 `send_time_ratio × 帧间隔` 时判定为慢消费者 |
+
+详细工作原理请参阅[架构：慢消费者保护](Architecture-zh#慢消费者保护)。
 
 ### GOP 缓存说明
 

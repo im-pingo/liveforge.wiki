@@ -11,12 +11,18 @@ http_stream:
   enabled: true
   listen: ":8080"
   cors: true
+  # tls: null
   hls:
     segment_duration: 6
     playlist_size: 5
   dash:
     segment_duration: 6
     playlist_size: 30
+  llhls:
+    enabled: false
+    part_duration: 0.2
+    segment_count: 4
+    container: fmp4
 ```
 
 | 字段 | 类型 | 默认值 | 说明 |
@@ -32,6 +38,9 @@ http_stream:
 |------|----------|:-------------|
 | HLS 播放列表 | `/live/stream1.m3u8` | `application/vnd.apple.mpegurl` |
 | HLS TS 分片 | `/live/stream1/{N}.ts` | `video/mp2t` |
+| LL-HLS 播放列表 | `/live/stream1.m3u8` | `application/vnd.apple.mpegurl` |
+| LL-HLS 部分分片 | `/live/stream1/{MSN}.{part}.m4s` | `video/mp4` |
+| LL-HLS 初始化分片 | `/live/stream1/init.mp4` | `video/mp4` |
 | DASH MPD | `/live/stream1.mpd` | `application/dash+xml` |
 | DASH 视频分片 | `/live/stream1/v{N}.m4s` | `video/mp4` |
 | DASH 音频分片 | `/live/stream1/a{N}.m4s` | `video/mp4` |
@@ -71,6 +80,33 @@ ffplay http://localhost:8080/live/stream1.m3u8
 - 兼容性最强，支持几乎所有浏览器和移动设备
 - 适合大规模 CDN 分发
 - 典型延迟：15-30 秒（取决于分片时长和播放列表大小）
+
+## LL-HLS（低延迟 HLS）
+
+| 字段 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `llhls.enabled` | bool | `false` | 启用 LL-HLS 模式（替代普通 HLS 的 `.m3u8` 请求） |
+| `llhls.part_duration` | float | `0.2` | 目标部分分片时长（秒），对应 PART-TARGET |
+| `llhls.segment_count` | int | `4` | 滑动窗口中保留的完整分片数量 |
+| `llhls.container` | string | `fmp4` | 容器格式：`fmp4`（推荐）或 `ts`/`mpegts` |
+
+启用后，`.m3u8` 请求将返回 LL-HLS 播放列表（HLS 版本 9），包含部分分片、阻塞式播放列表重载、增量更新和预加载提示。普通 HLS 和 LL-HLS 互斥 — 设置 `llhls.enabled: true` 使用 LL-HLS，设置为 `false` 使用普通 HLS。
+
+> **容器别名：** `mpegts` 和 `mpeg-ts` 会自动规范化为 `ts`。
+
+**LL-HLS 特性：**
+- `EXT-X-PART` — 部分分片（约 200ms），实现亚秒级延迟
+- `CAN-BLOCK-RELOAD` — 服务端等待新内容可用后再返回响应
+- `EXT-X-PRELOAD-HINT` — 客户端预加载尚未生成的下一个部分分片
+- `EXT-X-SKIP` — 增量播放列表更新，减少带宽
+- 目标延迟：默认设置下约 2 秒
+
+**支持的播放器：** Safari（原生支持）、hls.js 1.0+（需启用 `lowLatencyMode: true`）
+
+```bash
+# 在配置中启用 LL-HLS 后：
+ffplay http://localhost:8080/live/stream1.m3u8
+```
 
 ## DASH
 

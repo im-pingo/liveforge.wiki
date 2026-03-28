@@ -15,10 +15,28 @@
 - Ensure the encoder sends keyframes every 2-4 seconds
 - For lowest latency, use WebRTC (WHEP) or HTTP-FLV instead
 
+## ffplay LL-HLS first play stutter
+
+FFmpeg's HLS demuxer does not support LL-HLS extensions (`EXT-X-PART`, blocking reload). It treats the playlist as standard HLS and needs at least 3 completed segments for smooth playback (due to `live_start_index=-3`). LiveForge automatically detects legacy clients (no `_HLS_msn` query parameter) and holds the first playlist response until 3 segments are available. This adds ~4-6 seconds of initial latency for ffplay but ensures stutter-free playback. LL-HLS-aware clients (hls.js, Safari) are unaffected and get sub-second latency via blocking reload.
+
+If stutter persists, ensure `gop_cache` is enabled in the `stream` config (it is by default) — the segmenter uses the GOP cache to pre-populate the first segment.
+
 ## ffplay DASH stuttering
 
 - LiveForge uses `SegmentTimeline` in the MPD. Ensure you're using a recent ffplay/ffmpeg build.
 - If playback gaps occur, the source encoder may have irregular keyframe intervals.
+
+## DASH audio error in browser
+
+If Chrome/Edge shows `CHUNK_DEMUXER_ERROR_APPEND_FAILED: audio object type 0x40 does not match what is specified in the mimetype`, this is caused by a URL conflict between LL-HLS and DASH init segments. When both LL-HLS (fmp4 mode) and DASH are active, `init.mp4` was shared by both protocols. dash.js creates separate SourceBuffers for video and audio, but `init.mp4` returned the LL-HLS combined (video+audio) init segment. Chrome's MSE found an unexpected audio track and rejected it.
+
+Fixed by:
+
+- DASH now uses `vinit.mp4` for its video init segment, avoiding the LL-HLS conflict.
+- ESDS uses the ISO 14496-1 4-byte expandable descriptor length encoding (Chrome MSE compatible).
+- The DASH codec string now parses the actual `audioObjectType` from the AudioSpecificConfig.
+
+If you encounter this error on an older version, upgrade to the latest build.
 
 ## WebRTC connection failure
 

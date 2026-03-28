@@ -48,6 +48,16 @@ http_stream:
 
 ---
 
+## ffplay LL-HLS 首次播放卡顿
+
+**现象**：使用 ffplay 播放 LL-HLS 流时首次出现卡顿。
+
+**说明**：FFmpeg 的 HLS 解复用器不支持 LL-HLS 扩展（`EXT-X-PART`、阻塞式重载）。它将播放列表视为标准 HLS，需要至少 3 个完整分片才能流畅播放（因为 `live_start_index=-3`）。LiveForge 会自动检测旧版客户端（无 `_HLS_msn` 查询参数），并在首次请求播放列表时等待 3 个分片准备就绪后再返回。这会为 ffplay 增加约 4-6 秒的初始延迟，但确保无卡顿播放。支持 LL-HLS 的客户端（hls.js、Safari）不受影响，仍可通过阻塞式重载获得亚秒级延迟。
+
+如果仍然卡顿，请确保 `stream` 配置中启用了 `gop_cache`（默认启用）— 分段器使用 GOP 缓存预填充首个分片。
+
+---
+
 ## ffplay 播放 DASH 卡顿
 
 **现象**：使用 ffplay 播放 DASH 流时出现卡顿或缓冲。
@@ -64,6 +74,22 @@ http_stream:
    ```bash
    ffplay -fflags nobuffer http://localhost:8080/live/stream1.mpd
    ```
+
+---
+
+## 浏览器 DASH 音频错误
+
+**现象**：Chrome/Edge 显示 `CHUNK_DEMUXER_ERROR_APPEND_FAILED: audio object type 0x40 does not match what is specified in the mimetype`。
+
+**原因**：LL-HLS 和 DASH 初始化段的 URL 冲突。当 LL-HLS（fmp4 模式）和 DASH 同时活跃时，`init.mp4` 被两个协议共用。dash.js 为音频和视频创建独立的 SourceBuffer，但 `init.mp4` 返回的是 LL-HLS 的合并（视频+音频）初始化段。Chrome 的 MSE 发现了意外的音频轨道并拒绝了它。
+
+**修复方式**：
+
+- DASH 现在使用 `vinit.mp4` 作为视频初始化段 URL，避免与 LL-HLS 冲突。
+- ESDS 使用 ISO 14496-1 4 字节可扩展描述符长度编码（兼容 Chrome MSE）。
+- DASH 编解码器字符串现在从 AudioSpecificConfig 解析实际的 `audioObjectType`。
+
+如遇此错误，请升级到最新版本。
 
 ---
 
