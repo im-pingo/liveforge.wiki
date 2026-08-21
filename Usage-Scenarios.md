@@ -1,4 +1,4 @@
-**English** | [中文](Usage-Scenarios‐zh)
+**English** | [中文](Usage-Scenarios-zh)
 
 # Usage Scenarios
 

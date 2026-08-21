@@ -1,4 +1,4 @@
-**English** | [中文](Recording‐zh)
+**English** | [中文](Recording-zh)
 
 # Recording
 

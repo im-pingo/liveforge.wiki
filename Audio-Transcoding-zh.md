@@ -2,7 +2,7 @@
 
 # 音频转码
 
-LiveForge 支持跨协议按需音频转码。当订阅者需要的音频编解码与推流者不同时，系统自动创建共享转码管线 —— 只需启用功能，无需额外配置。
+LiveForge 支持跨协议按需音频转码。当订阅者需要的音频编解码与推流者不同时，系统自动创建共享转码管线 —— 只需启用功能，无需额外配置。这是可选的构建 profile；默认构建和 portable release binary 不包含音频转码。
 
 ## 工作原理
 
@@ -29,7 +29,7 @@ LiveForge 支持跨协议按需音频转码。当订阅者需要的音频编解�
 | **G.711 A-law** | ✅ | ✅ | ✅ | 透传 | ✅ |
 | **MP3** | ✅ | ✅ | ✅ | ✅ | 透传 |
 
-所有转换通过中间 PCM（16 位有符号整型）表示完成，可按需进行采样率转换。
+所有转换通过中间 PCM（16 位有符号整型）表示完成，可按需进行采样率转换。FFmpeg 后端注册了 AAC、Opus、G.711（PCMU/PCMA）、MP3、G.722 和 Speex；上表展示常见的跨协议桥接路径。
 
 ## 典型场景
 
@@ -56,20 +56,20 @@ audio_codec:
 
 ## 编译要求
 
-音频转码通过 CGO 使用 FFmpeg 的 libavcodec 和 libavutil。需安装 FFmpeg 开发库。
+音频转码要求 Go 1.26+、`CGO_ENABLED=1`、`audiocodec` 构建标签，以及 FFmpeg 的 `libavcodec`、`libswresample`、`libavutil` 开发库。规范命令请参见仓库的[源码编译 recipe](https://github.com/im-pingo/liveforge/blob/main/docs/recipes/source-build.md)。
 
 ### macOS
 
 ```bash
 brew install ffmpeg
-CGO_ENABLED=1 go build -o liveforge ./cmd/liveforge
+CGO_ENABLED=1 go build -tags audiocodec -o liveforge ./cmd/liveforge
 ```
 
 ### Ubuntu / Debian
 
 ```bash
-apt-get install -y libavcodec-dev libavutil-dev
-CGO_ENABLED=1 go build -o liveforge ./cmd/liveforge
+apt-get install -y libavcodec-dev libswresample-dev libavutil-dev
+CGO_ENABLED=1 go build -tags audiocodec -o liveforge ./cmd/liveforge
 ```
 
 ### 不启用转码
@@ -80,7 +80,7 @@ CGO_ENABLED=1 go build -o liveforge ./cmd/liveforge
 CGO_ENABLED=0 go build -o liveforge ./cmd/liveforge
 ```
 
-服务器正常运行 —— 视频跨协议播放照常工作，但音频仅在推拉流编解码一致时可用。
+服务器正常运行 —— 视频跨协议播放照常工作，但音频仅在推拉流编解码一致时可用。Release binary 使用 portable no-CGO profile；如需转码，请使用带标签的源码构建，或使用仓库 Dockerfile（默认带 `audiocodec`）构建镜像。
 
 ## 架构
 

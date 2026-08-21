@@ -1,4 +1,4 @@
-**English** | [中文](LLHLS‐zh)
+**English** | [中文](LLHLS-zh)
 
 # LL-HLS (Low-Latency HLS)
 

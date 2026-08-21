@@ -1,4 +1,4 @@
-**English** | [中文](WebSocket‐zh)
+**English** | [中文](WebSocket-zh)
 
 # WebSocket Streaming
 

@@ -1,4 +1,4 @@
-**English** | [中文](Authentication‐zh)
+**English** | [中文](Authentication-zh)
 
 # Authentication
 

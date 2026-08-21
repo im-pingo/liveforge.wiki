@@ -1,4 +1,4 @@
-**English** | [中文](Architecture‐zh)
+**English** | [中文](Architecture-zh)
 
 # Architecture
 

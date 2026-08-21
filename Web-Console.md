@@ -1,4 +1,4 @@
-**English** | [中文](Web-Console‐zh)
+**English** | [中文](Web-Console-zh)
 
 # Web Console
 

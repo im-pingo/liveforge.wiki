@@ -1,4 +1,4 @@
-**English** | [中文](Testing-Tools‐zh)
+**English** | [中文](Testing-Tools-zh)
 
 # Testing Tools
 

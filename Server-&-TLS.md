@@ -1,4 +1,4 @@
-**English** | [中文](Server-&-TLS‐zh)
+**English** | [中文](Server-&-TLS-zh)
 
 # Server & TLS Configuration
 

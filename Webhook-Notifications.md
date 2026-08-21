@@ -1,4 +1,4 @@
-**English** | [中文](Webhook-Notifications‐zh)
+**English** | [中文](Webhook-Notifications-zh)
 
 # Webhook Notifications
 

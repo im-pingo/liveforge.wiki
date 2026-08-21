@@ -1,8 +1,8 @@
-**English** | [中文](Audio-Transcoding‐zh)
+**English** | [中文](Audio-Transcoding-zh)
 
 # Audio Transcoding
 
-LiveForge supports on-demand audio transcoding between protocols. When a subscriber needs a different audio codec than the publisher provides, a shared transcode pipeline is created automatically — no configuration required beyond enabling the feature.
+LiveForge supports on-demand audio transcoding between protocols. When a subscriber needs a different audio codec than the publisher provides, a shared transcode pipeline is created automatically — no configuration required beyond enabling the feature. This is an optional build profile; the default build and portable release binaries do not include it.
 
 ## How It Works
 
@@ -29,7 +29,7 @@ Publisher (AAC) ──→ Stream Ring Buffer ──→ RTMP Subscriber (AAC)   [
 | **G.711 A-law** | ✅ | ✅ | ✅ | passthrough | ✅ |
 | **MP3** | ✅ | ✅ | ✅ | ✅ | passthrough |
 
-All conversions go through an intermediate PCM (16-bit signed integer) representation with optional sample rate conversion.
+All conversions go through an intermediate PCM (16-bit signed integer) representation with optional sample rate conversion. The FFmpeg-backed registry covers AAC, Opus, G.711 (PCMU/PCMA), MP3, G.722, and Speex; the table above shows the common bridge paths.
 
 ## Typical Scenarios
 
@@ -56,20 +56,20 @@ When `enabled: false`, subscribers that require a different codec than the publi
 
 ## Build Requirements
 
-Audio transcoding uses FFmpeg's libavcodec and libavutil via CGO. You must have FFmpeg development libraries installed.
+Audio transcoding requires Go 1.26+, `CGO_ENABLED=1`, the `audiocodec` build tag, and FFmpeg's `libavcodec`, `libswresample`, and `libavutil` development libraries. See the repository's [Build From Source recipe](https://github.com/im-pingo/liveforge/blob/main/docs/recipes/source-build.md) for the canonical commands.
 
 ### macOS
 
 ```bash
 brew install ffmpeg
-CGO_ENABLED=1 go build -o liveforge ./cmd/liveforge
+CGO_ENABLED=1 go build -tags audiocodec -o liveforge ./cmd/liveforge
 ```
 
 ### Ubuntu / Debian
 
 ```bash
-apt-get install -y libavcodec-dev libavutil-dev
-CGO_ENABLED=1 go build -o liveforge ./cmd/liveforge
+apt-get install -y libavcodec-dev libswresample-dev libavutil-dev
+CGO_ENABLED=1 go build -tags audiocodec -o liveforge ./cmd/liveforge
 ```
 
 ### Without Transcoding
@@ -80,7 +80,7 @@ If you don't need audio transcoding, build without CGO:
 CGO_ENABLED=0 go build -o liveforge ./cmd/liveforge
 ```
 
-The server runs normally — cross-protocol playback works for video, but audio will only be available when publisher and subscriber codecs match natively.
+The server runs normally — cross-protocol playback works for video, but audio will only be available when publisher and subscriber codecs match natively. Release binaries use this portable no-CGO profile; use a tagged source build or the repository Dockerfile (which builds with `audiocodec`) for transcoding.
 
 ## Architecture
 

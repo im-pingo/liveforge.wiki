@@ -1,5 +1,13 @@
 **[English](Home)** | **[中文](Home-zh)**
 
+### Agent Reference
+
+- [Agent contract](https://github.com/im-pingo/liveforge/blob/main/AGENTS.md)
+- [Machine-readable manifest](https://github.com/im-pingo/liveforge/blob/main/agent-manifest.json)
+- [AI project map](https://github.com/im-pingo/liveforge/blob/main/llms.txt)
+- [OpenAPI contract](https://github.com/im-pingo/liveforge/blob/main/docs/api/openapi.yaml)
+- [Configuration schema](https://github.com/im-pingo/liveforge/blob/main/docs/config/config.schema.json)
+
 ---
 
 ### English

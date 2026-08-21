@@ -1,4 +1,4 @@
-**English** | [中文](Metrics‐zh)
+**English** | [中文](Metrics-zh)
 
 # Prometheus Metrics
 

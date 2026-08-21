@@ -1,4 +1,4 @@
-**English** | [中文](Limits-&-Stream‐zh)
+**English** | [中文](Limits-&-Stream-zh)
 
 # Limits & Stream Configuration
 

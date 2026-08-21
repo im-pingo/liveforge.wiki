@@ -1,4 +1,4 @@
-**English** | [中文](WebRTC‐zh)
+**English** | [中文](WebRTC-zh)
 
 # WebRTC (WHIP/WHEP)
 

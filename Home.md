@@ -1,10 +1,22 @@
-**English** | [中文](Home‐zh)
+**English** | [中文](Home-zh)
 
 # LiveForge
 
 **High-performance multi-protocol live streaming server written in Go.**
 
-LiveForge is an open-source, modular media streaming server that ingests, transmuxes, and delivers audio/video in real time. It supports RTMP, RTSP, SRT, WebRTC (WHIP/WHEP), HLS, LL-HLS, DASH, HTTP-FLV, HTTP-TS, FMP4, GB28181, and WebSocket streaming -- all from a single binary with zero external dependencies.
+LiveForge is an open-source, modular media streaming server that ingests, transmuxes, and delivers audio/video in real time. It supports RTMP, RTSP, SRT, WebRTC (WHIP/WHEP), HLS, LL-HLS, DASH, HTTP-FLV, HTTP-TS, FMP4, GB28181, and WebSocket streaming from one server process. The default build requires Go 1.26+ and has no native FFmpeg dependency; optional audio transcoding requires the `audiocodec` build tag, CGO, and FFmpeg/libav development libraries.
+
+## Agent-First Project Map
+
+Use these repository documents as the source of truth before changing or integrating LiveForge:
+
+1. [Agent contract](https://github.com/im-pingo/liveforge/blob/main/AGENTS.md) — mandatory change, documentation-sync, build, test, and security rules
+2. [Machine-readable manifest](https://github.com/im-pingo/liveforge/blob/main/agent-manifest.json) — capabilities, ports, installation profiles, and limitations
+3. [Short AI map](https://github.com/im-pingo/liveforge/blob/main/llms.txt) — compact discovery and navigation
+4. [Full AI map](https://github.com/im-pingo/liveforge/blob/main/llms-full.txt) — build profiles, API facts, verification, and security boundaries
+5. [OpenAPI contract](https://github.com/im-pingo/liveforge/blob/main/docs/api/openapi.yaml) and [configuration schema](https://github.com/im-pingo/liveforge/blob/main/docs/config/config.schema.json)
+
+For a code or deployment task, read the agent contract first, then the relevant recipe under [`docs/recipes/`](https://github.com/im-pingo/liveforge/tree/main/docs/recipes/), source package, and tests.
 
 ## Supported Protocols
 
@@ -36,8 +48,28 @@ Any ingest protocol can be played back via any delivery protocol. For example: R
 ```bash
 git clone https://github.com/im-pingo/liveforge.git
 cd liveforge
+go version  # Go 1.26 or newer
 go build -o liveforge ./cmd/liveforge
 ./liveforge -c configs/liveforge.yaml
+```
+
+This default profile does not include audio transcoding. For the FFmpeg-backed profile, follow [Build From Source](https://github.com/im-pingo/liveforge/blob/main/docs/recipes/source-build.md) and build with `CGO_ENABLED=1 -tags audiocodec`.
+
+### Docker
+
+The Compose file builds from the checked-out source by default. Versioned GHCR images (`ghcr.io/im-pingo/liveforge:vX.Y.Z`) and release binaries are published only after a `v*` tag completes the release workflow. A GHCR package must be Public for anonymous pulls; otherwise run `docker login ghcr.io` first.
+
+```bash
+docker compose build
+docker compose up -d
+```
+
+To use a completed release image:
+
+```bash
+export LIVEFORGE_IMAGE=ghcr.io/im-pingo/liveforge:vX.Y.Z
+docker pull "$LIVEFORGE_IMAGE"
+docker compose up -d --no-build
 ```
 
 ### Publish a Stream

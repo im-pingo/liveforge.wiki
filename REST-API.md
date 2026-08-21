@@ -1,8 +1,8 @@
-**English** | [中文](REST-API‐zh)
+**English** | [中文](REST-API-zh)
 
 # REST API
 
-LiveForge provides a management REST API for stream control, server monitoring, and health checks.
+LiveForge provides a management REST API for stream control, server monitoring, health checks, DVR status, and GB28181 device/session control. The formal HTTP contract is [`docs/api/openapi.yaml`](https://github.com/im-pingo/liveforge/blob/main/docs/api/openapi.yaml); update that file when an API path or payload changes.
 
 ## Configuration
 
@@ -31,12 +31,12 @@ api:
 
 ### API Endpoints (`/api/*`)
 
-Requests to `/api/*` require one of:
+When `auth.bearer_token` is configured, requests to `/api/*` except the health endpoint require one of:
 
 - **Bearer token** in the `Authorization` header: `Authorization: Bearer <token>`
 - **Session cookie** obtained from the console login
 
-If `auth.bearer_token` is empty, API endpoints are accessible without authentication.
+If `auth.bearer_token` is empty, API endpoints are accessible without authentication. `GET /api/v1/server/health` remains public when a bearer token is configured.
 
 ### Console Endpoints (`/console`)
 
@@ -51,19 +51,20 @@ The web console uses session-based authentication:
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/api/v1/streams` | List all active streams with stats |
-| `GET` | `/api/v1/streams/{app}/{key}` | Get details for a specific stream |
-| `DELETE` | `/api/v1/streams/{app}/{key}` | Delete a stream (stop all publishers and subscribers) |
-| `POST` | `/api/v1/streams/{app}/{key}/kick` | Kick the publisher from a stream |
+| `GET` | `/api/v1/streams/{streamKey}` | Get details for a specific stream; `streamKey` may contain `/`, e.g. `live/stream1` |
+| `DELETE` | `/api/v1/streams/{streamKey}` | Delete a stream (stop all publishers and subscribers) |
+| `POST` | `/api/v1/streams/{streamKey}/kick` | Kick the publisher from a stream |
 | `GET` | `/api/v1/server/info` | Server version, uptime, modules, endpoints |
 | `GET` | `/api/v1/server/stats` | Total stream and connection counts |
 | `GET` | `/api/v1/server/health` | Health check (returns `{"status": "healthy"}`) |
+| `GET` | `/api/v1/dvr/status` | DVR session status |
 | `GET` | `/console` | Web console (HTML) |
 | `GET` | `/console/login` | Console login page |
 | `POST` | `/console/login` | Submit console login credentials |
 
 ## Response Format
 
-All API responses use a standard JSON envelope:
+Management API responses under `/api/v1/server`, `/api/v1/streams`, and `/api/v1/dvr` use a standard JSON envelope:
 
 ```json
 {
@@ -81,6 +82,8 @@ On error:
   "message": "stream not found"
 }
 ```
+
+GB28181 endpoints under `/api/v1/gb28181/*` are registered by the GB28181 module and return their payload directly (for example, a JSON array for device/session lists or an object for a device/session action). They are authenticated by the same `/api/*` middleware when a bearer token is configured. See the [GB28181 guide](GB28181) and the OpenAPI contract for the complete path and schema list.
 
 ## Examples
 

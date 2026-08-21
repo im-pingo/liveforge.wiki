@@ -2,7 +2,7 @@
 
 # REST API 模块
 
-REST API 模块提供流管理和服务器状态查询接口，同时承载 Web 管理控制台。
+REST API 模块提供流管理、服务器状态、健康检查、DVR 状态和 GB28181 设备/会话控制接口，同时承载 Web 管理控制台。正式 HTTP 契约见仓库的 [`docs/api/openapi.yaml`](https://github.com/im-pingo/liveforge/blob/main/docs/api/openapi.yaml)；API 路径或 payload 变化时必须同步更新该文件。
 
 ## 配置
 
@@ -29,14 +29,14 @@ api:
 
 ### API 接口 (`/api/*`)
 
-支持以下两种认证方式（满足其一即可）：
+配置 `auth.bearer_token` 后，除健康检查外的 `/api/*` 接口支持以下两种认证方式（满足其一即可）：
 
 | 方式 | 说明 |
 |------|------|
 | Bearer Token | 请求头 `Authorization: Bearer YOUR_TOKEN` |
 | 会话 Cookie | 通过控制台登录获取的 `lf_session` Cookie |
 
-> 若 `bearer_token` 为空，则 API 接口无需认证。
+> 若 `bearer_token` 为空，则 API 接口无需认证。配置 token 后，`GET /api/v1/server/health` 仍保持公开，便于容器和负载均衡探针使用。
 
 ### 控制台 (`/console`)
 
@@ -49,19 +49,20 @@ api:
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | `GET` | `/api/v1/streams` | 获取所有流列表（含统计数据） |
-| `GET` | `/api/v1/streams/{app}/{key}` | 获取指定流的详细信息 |
-| `DELETE` | `/api/v1/streams/{app}/{key}` | 删除指定流（关闭流及所有连接） |
-| `POST` | `/api/v1/streams/{app}/{key}/kick` | 踢掉推流者（保留流等待重新推流） |
+| `GET` | `/api/v1/streams/{streamKey}` | 获取指定流的详细信息；`streamKey` 可包含 `/`，如 `live/stream1` |
+| `DELETE` | `/api/v1/streams/{streamKey}` | 删除指定流（关闭流及所有连接） |
+| `POST` | `/api/v1/streams/{streamKey}/kick` | 踢掉推流者（保留流等待重新推流） |
 | `GET` | `/api/v1/server/info` | 获取服务器信息（版本、运行时间、模块列表） |
 | `GET` | `/api/v1/server/stats` | 获取服务器统计（流数量、连接数） |
 | `GET` | `/api/v1/server/health` | 健康检查端点 |
+| `GET` | `/api/v1/dvr/status` | DVR 会话状态 |
 | `GET` | `/console` | Web 管理控制台（HTML） |
 | `GET` | `/console/login` | 控制台登录页面 |
 | `POST` | `/console/login` | 提交控制台登录凭据 |
 
 ## 响应格式
 
-所有 API 响应使用标准 JSON 封装格式：
+`/api/v1/server`、`/api/v1/streams` 和 `/api/v1/dvr` 下的管理 API 响应使用标准 JSON 封装格式：
 
 ```json
 {
@@ -70,6 +71,8 @@ api:
   "data": { ... }
 }
 ```
+
+GB28181 模块的 `/api/v1/gb28181/*` 接口直接返回 JSON payload（例如设备/会话列表是数组，设备详情和操作结果是对象），不使用管理 API 的 `code/message/data` 封装。配置 bearer token 时，它们同样受 `/api/*` 认证中间件保护。完整路径和 schema 请参阅 [GB28181 指南](GB28181-zh) 与 OpenAPI 契约。
 
 错误响应：
 

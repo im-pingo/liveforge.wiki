@@ -1,4 +1,4 @@
-**English** | [中文](Cluster-Deployment‐zh)
+**English** | [中文](Cluster-Deployment-zh)
 
 # Cluster Deployment
 
