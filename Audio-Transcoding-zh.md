@@ -91,8 +91,8 @@ CGO_ENABLED=0 go build -o liveforge ./cmd/liveforge
 | `TranscodeManager` | `core/transcode_manager.go` | 管理每个流的转码管线，创建/复用 `TranscodedTrack` |
 | `TranscodedTrack` | `core/transcode_manager.go` | 持有目标编解码的环形缓冲区，引用计数管理订阅者 |
 | `Registry` | `pkg/audiocodec/registry.go` | 全局编解码注册表，管理解码器/编码器工厂 |
-| `Decoder` | `pkg/audiocodec/ff_decoder.go` | FFmpeg 后端解码器（AAC、Opus、G.711、MP3 → PCM） |
-| `Encoder` | `pkg/audiocodec/ff_encoder.go` | FFmpeg 后端编码器（PCM → AAC、Opus、G.711、MP3） |
+| `Decoder` | `pkg/audiocodec/ff_decoder.go` | FFmpeg 后端解码器（AAC、Opus、G.711、MP3、G.722、Speex → PCM） |
+| `Encoder` | `pkg/audiocodec/ff_encoder.go` | FFmpeg 后端编码器（PCM → AAC、Opus、G.711、MP3、G.722、Speex） |
 | `Resampler` | `pkg/audiocodec/ff_resampler.go` | 采样率和声道布局转换 |
 
 ### 生命周期

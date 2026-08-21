@@ -91,8 +91,8 @@ The server runs normally — cross-protocol playback works for video, but audio 
 | `TranscodeManager` | `core/transcode_manager.go` | Manages per-stream transcode pipelines, creates/reuses `TranscodedTrack` instances |
 | `TranscodedTrack` | `core/transcode_manager.go` | Holds a ring buffer for a target codec, ref-counts subscribers |
 | `Registry` | `pkg/audiocodec/registry.go` | Global codec registry with decoder/encoder factories |
-| `Decoder` | `pkg/audiocodec/ff_decoder.go` | FFmpeg-backed decoder (AAC, Opus, G.711, MP3 → PCM) |
-| `Encoder` | `pkg/audiocodec/ff_encoder.go` | FFmpeg-backed encoder (PCM → AAC, Opus, G.711, MP3) |
+| `Decoder` | `pkg/audiocodec/ff_decoder.go` | FFmpeg-backed decoder (AAC, Opus, G.711, MP3, G.722, Speex → PCM) |
+| `Encoder` | `pkg/audiocodec/ff_encoder.go` | FFmpeg-backed encoder (PCM → AAC, Opus, G.711, MP3, G.722, Speex) |
 | `Resampler` | `pkg/audiocodec/ff_resampler.go` | Sample rate and channel layout conversion |
 
 ### Lifecycle
